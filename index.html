@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>صيّاد دمياط</title>
+<style>
+    * { margin:0; padding:0; box-sizing:border-box; font-family:sans-serif; }
+  body { background:#e0f2fe; text-align:center; }
+  h1 { padding:14px 0 6px; color:#075985; }
+  #bar { display:flex; justify-content:center; gap:18px; font-size:18px; font-weight:bold; color:#0c4a6e; padding:8px; }
+  #sea {
+    position:relative; height:65vh; margin:10px;
+    background:linear-gradient(#38bdf8, #0369a1);
+    border-radius:18px; overflow:hidden;
+    touch-action:manipulation;
+  }
+  .fish {
+    position:absolute; cursor:pointer; user-select:none;
+    -webkit-tap-highlight-color:transparent; line-height:1;
+  }
+  #startBtn {
+    font-size:20px; font-weight:bold; padding:12px 34px; margin:8px;
+    border:none; border-radius:999px; background:#f59e0b; color:#fff; cursor:pointer;
+  }
+  #msg { font-size:18px; font-weight:bold; color:#075985; min-height:28px; }
+</style>
+</head>
+<body>
+
+<h1>🎣 صيّاد دمياط</h1>
+<div id="bar">
+  <span>النقط: <span id="score">0</span></span>
+  <span>الوقت: <span id="time">60</span></span>
+  <span>الأعلى: <span id="best">0</span></span>
+</div>
+
+<div id="sea"></div>
+<div id="msg">اصطاد السمك، وابعد عن قنديل البحر 🪼</div>
+<button id="startBtn">ابدأ اللعب</button>
+
+<script>
+  const sea = document.getElementById('sea');
+  const scoreEl = document.getElementById('score');
+  const timeEl = document.getElementById('time');
+  const bestEl = document.getElementById('best');
+  const msg = document.getElementById('msg');
+  const startBtn = document.getElementById('startBtn');
+
+  let score = 0, timeLeft = 60, playing = false;
+  let spawnTimer = null, clockTimer = null;
+  let best = Number(localStorage.getItem('fishingBest') || 0);
+  bestEl.textContent = best;
+
+  const fishes = ['🐠','🐟','🐡','🦐','🦀'];
+
+  function spawn() {
+    const el = document.createElement('div');
+    el.className = 'fish';
+    const isJelly = Math.random() < 0.2;
+    el.textContent = isJelly ? '🪼' : fishes[Math.floor(Math.random()*fishes.length)];
+
+    const size = 34 + Math.random()*34;
+    el.style.fontSize = size + 'px';
+    el.style.top = (Math.random() * (sea.clientHeight - 80)) + 'px';
+
+    const fromRight = Math.random() < 0.5;
+    let x = fromRight ? sea.clientWidth : -70;
+    const speed = 1.2 + Math.random()*2.2;
+    el.style.transform = fromRight ? 'scaleX(1)' : 'scaleX(-1)';
+    el.style.left = x + 'px';
+    sea.appendChild(el);
+
+    el.addEventListener('pointerdown', () => {
+      if (!playing) return;
+      if (isJelly) {
+        score = Math.max(0, score - 5);
+        msg.textContent = 'آخ! قنديل بحر، خسرت 5 نقط 🪼';
+      } else {
+        const pts = size < 45 ? 3 : (size < 58 ? 2 : 1);
+        score += pts;
+        msg.textContent = 'صيدتها! +' + pts + ' 🎣';
+      }
+      scoreEl.textContent = score;
+      el.remove();
+    });
+
+    function move() {
+      if (!el.isConnected) return;
+      x += fromRight ? -speed : speed;
+      el.style.left = x + 'px';
+      if (x < -80 || x > sea.clientWidth + 80) { el.remove(); return; }
+      requestAnimationFrame(move);
+    }
+    requestAnimationFrame(move);
+  }
+
+  function endGame() {
+    playing = false;
+    clearInterval(spawnTimer);
+    clearInterval(clockTimer);
+    sea.innerHTML = '';
+    if (score > best) {
+      best = score;
+      localStorage.setItem('fishingBest', best);
+      bestEl.textContent = best;
+      msg.textContent = 'رقم قياسي جديد! جبت ' + score + ' نقطة 🏆';
+    } else {
+      msg.textContent = 'خلص الوقت! جبت ' + score + ' نقطة 🎣';
+    }
+    startBtn.textContent = 'العب تاني';
+    startBtn.style.display = 'inline-block';
+  }
+
+  startBtn.addEventListener('click', () => {
+    score = 0; timeLeft = 60; playing = true;
+    scoreEl.textContent = 0;
+    timeEl.textContent = 60;
+    sea.innerHTML = '';
+    msg.textContent = 'يلا اصطاد! 🎣';
+    startBtn.style.display = 'none';
+    spawn();
+    spawnTimer = setInterval(spawn, 850);
+    clockTimer = setInterval(() => {
+      timeLeft--;
+      timeEl.textContent = timeLeft;
+      if (timeLeft <= 0) endGame();
+    }, 1000);
+  });
+</script>
+</body>
+</html>
