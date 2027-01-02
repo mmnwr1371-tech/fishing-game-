@@ -1,14 +1,22 @@
 {
   "name": "صياد دمياط",
   "short_name": "صياد دمياط",
+  "id": ".",
   "start_url": ".",
+  "scope": ".",
   "display": "standalone",
   "background_color": "#0b3d5c",
   "theme_color": "#0b3d5c",
   "icons": [
     {
       "src": "IMG-20261231-WA4943.jpg",
-      "sizes": "any",
+      "sizes": "192x192",
+      "type": "image/jpeg",
+      "purpose": "any"
+    },
+    {
+      "src": "IMG-20261231-WA4943.jpg",
+      "sizes": "512x512",
       "type": "image/jpeg",
       "purpose": "any"
     }
