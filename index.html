@@ -4,49 +4,31 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>صيّاد دمياط</title>
-<link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b3d5c">
-<link rel="icon" href="IMG-20261231-WA4943.jpg">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎣</text></svg>">
 <style>
     * { margin:0; padding:0; box-sizing:border-box; font-family:sans-serif; }
   body { background:#e0f2fe; text-align:center; }
   h1 { padding:14px 0 6px; color:#075985; }
   #bar { display:flex; justify-content:center; gap:18px; font-size:18px; font-weight:bold; color:#0c4a6e; padding:8px; }
-  #sea {
-    position:relative; height:58vh; margin:10px;
-    background:linear-gradient(#38bdf8, #0369a1);
-    border-radius:18px; overflow:hidden;
-    touch-action:manipulation;
-  }
-  .fish {
-    position:absolute; cursor:pointer; user-select:none;
-    -webkit-tap-highlight-color:transparent; line-height:1;
-  }
-  #settings {
-    display:flex; flex-wrap:wrap; justify-content:center; gap:10px;
-    margin:8px; font-weight:bold; color:#0c4a6e; font-size:16px;
-  }
+  #sea { position:relative; height:58vh; margin:10px; background:linear-gradient(#38bdf8,#0369a1); border-radius:18px; overflow:hidden; touch-action:manipulation; }
+  .fish { position:absolute; cursor:pointer; user-select:none; -webkit-tap-highlight-color:transparent; line-height:1; }
+  #settings { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin:8px; font-weight:bold; color:#0c4a6e; font-size:16px; }
   #settings label { background:#fff; padding:8px 12px; border-radius:999px; }
   #settings select { font-size:16px; font-weight:bold; border:none; background:transparent; color:#075985; }
-  #startBtn {
-    font-size:20px; font-weight:bold; padding:12px 34px; margin:8px;
-    border:none; border-radius:999px; background:#f59e0b; color:#fff; cursor:pointer;
-  }
+  #startBtn { font-size:20px; font-weight:bold; padding:12px 34px; margin:8px; border:none; border-radius:999px; background:#f59e0b; color:#fff; cursor:pointer; }
   #msg { font-size:18px; font-weight:bold; color:#075985; min-height:28px; }
 </style>
 </head>
 <body>
-
 <h1>🎣 صيّاد دمياط</h1>
 <div id="bar">
   <span>النقط: <span id="score">0</span></span>
   <span>الوقت: <span id="time">60</span></span>
   <span>الأعلى: <span id="best">0</span></span>
 </div>
-
 <div id="sea"></div>
 <div id="msg">اصطاد السمك، وابعد عن قنديل البحر 🪼</div>
-
 <div id="settings">
   <label>⏱️ الوقت
     <select id="timeSel">
@@ -66,171 +48,134 @@
   <label>🔊 الصوت <input type="checkbox" id="soundChk" checked></label>
   <label>📳 الاهتزاز <input type="checkbox" id="vibChk" checked></label>
 </div>
-
 <button id="startBtn">ابدأ اللعب</button>
-
 <script>
-  const sea = document.getElementById('sea');
-  const scoreEl = document.getElementById('score');
-  const timeEl = document.getElementById('time');
-  const bestEl = document.getElementById('best');
-  const msg = document.getElementById('msg');
-  const startBtn = document.getElementById('startBtn');
-  const settingsEl = document.getElementById('settings');
-  const timeSel = document.getElementById('timeSel');
-  const diffSel = document.getElementById('diffSel');
-  const soundChk = document.getElementById('soundChk');
-  const vibChk = document.getElementById('vibChk');
+  const sea=document.getElementById('sea'),scoreEl=document.getElementById('score'),
+  timeEl=document.getElementById('time'),bestEl=document.getElementById('best'),
+  msg=document.getElementById('msg'),startBtn=document.getElementById('startBtn'),
+  settingsEl=document.getElementById('settings'),timeSel=document.getElementById('timeSel'),
+  diffSel=document.getElementById('diffSel'),soundChk=document.getElementById('soundChk'),
+  vibChk=document.getElementById('vibChk');
 
-  let score = 0, timeLeft = 60, playing = false;
-  let spawnTimer = null, clockTimer = null;
-  let best = Number(localStorage.getItem('fishingBest') || 0);
-  bestEl.textContent = best;
-
-  const levels = {
-    easy:   { speed: 0.7, spawn: 1100, jelly: 0.12 },
-    medium: { speed: 1.0, spawn: 850,  jelly: 0.20 },
-    hard:   { speed: 1.5, spawn: 600,  jelly: 0.30 }
+  const store={
+    get(k){try{return localStorage.getItem(k)}catch(e){return null}},
+    set(k,v){try{localStorage.setItem(k,v)}catch(e){}}
   };
 
-  // تحميل الإعدادات المحفوظة
-  const saved = JSON.parse(localStorage.getItem('fishingSettings') || '{}');
-  if (saved.time) timeSel.value = saved.time;
-  if (saved.diff) diffSel.value = saved.diff;
-  if (saved.sound !== undefined) soundChk.checked = saved.sound;
-  if (saved.vib !== undefined) vibChk.checked = saved.vib;
-  timeEl.textContent = timeSel.value;
+  let score=0,timeLeft=60,playing=false,spawnTimer=null,clockTimer=null;
+  let best=Number(store.get('fishingBest')||0);
+  bestEl.textContent=best;
 
-  function saveSettings() {
-    localStorage.setItem('fishingSettings', JSON.stringify({
-      time: timeSel.value, diff: diffSel.value,
-      sound: soundChk.checked, vib: vibChk.checked
+  const levels={
+    easy:{speed:0.7,spawn:1100,jelly:0.12},
+    medium:{speed:1.0,spawn:850,jelly:0.20},
+    hard:{speed:1.5,spawn:600,jelly:0.30}
+  };
+
+  const saved=JSON.parse(store.get('fishingSettings')||'{}');
+  if(saved.time)timeSel.value=saved.time;
+  if(saved.diff)diffSel.value=saved.diff;
+  if(saved.sound!==undefined)soundChk.checked=saved.sound;
+  if(saved.vib!==undefined)vibChk.checked=saved.vib;
+  timeEl.textContent=timeSel.value;
+
+  function saveSettings(){
+    store.set('fishingSettings',JSON.stringify({
+      time:timeSel.value,diff:diffSel.value,
+      sound:soundChk.checked,vib:vibChk.checked
     }));
-    if (!playing) timeEl.textContent = timeSel.value;
+    if(!playing)timeEl.textContent=timeSel.value;
   }
-  [timeSel, diffSel, soundChk, vibChk].forEach(el =>
-    el.addEventListener('change', saveSettings));
+  [timeSel,diffSel,soundChk,vibChk].forEach(el=>el.addEventListener('change',saveSettings));
 
-  // الصوت
-  let audioCtx = null;
-  function tone(freq, dur, delay = 0, type = 'sine') {
-    if (!soundChk.checked) return;
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    const t = audioCtx.currentTime + delay;
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = type;
-    osc.frequency.value = freq;
-    gain.gain.setValueAtTime(0.18, t);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  let audioCtx=null;
+  function tone(freq,dur,delay=0,type='sine'){
+    if(!soundChk.checked)return;
+    if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+    const t=audioCtx.currentTime+delay,osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+    osc.type=type;osc.frequency.value=freq;
+    gain.gain.setValueAtTime(0.18,t);
+    gain.gain.exponentialRampToValueAtTime(0.001,t+dur);
     osc.connect(gain).connect(audioCtx.destination);
-    osc.start(t);
-    osc.stop(t + dur);
+    osc.start(t);osc.stop(t+dur);
   }
-  const sndCatch = () => { tone(660, 0.12); tone(990, 0.15, 0.08); };
-  const sndJelly = () => { tone(220, 0.25, 0, 'sawtooth'); tone(150, 0.3, 0.12, 'sawtooth'); };
-  const sndTick  = () => tone(880, 0.08);
-  const sndEnd   = () => { tone(523, 0.2); tone(659, 0.2, 0.18); tone(784, 0.35, 0.36); };
-  const sndRecord = () => { [523,659,784,1046].forEach((f,i) => tone(f, 0.25, i*0.15)); };
+  const sndCatch=()=>{tone(660,0.12);tone(990,0.15,0.08)};
+  const sndJelly=()=>{tone(220,0.25,0,'sawtooth');tone(150,0.3,0.12,'sawtooth')};
+  const sndTick=()=>tone(880,0.08);
+  const sndEnd=()=>{tone(523,0.2);tone(659,0.2,0.18);tone(784,0.35,0.36)};
+  const sndRecord=()=>{[523,659,784,1046].forEach((f,i)=>tone(f,0.25,i*0.15))};
+  function buzz(p){if(vibChk.checked&&navigator.vibrate)navigator.vibrate(p)}
 
-  function buzz(pattern) {
-    if (vibChk.checked && navigator.vibrate) navigator.vibrate(pattern);
-  }
-
-  const fishes = ['🐠','🐟','🐡','🦐','🦀'];
-
-  function spawn() {
-    const lvl = levels[diffSel.value];
-    const el = document.createElement('div');
-    el.className = 'fish';
-    const isJelly = Math.random() < lvl.jelly;
-    el.textContent = isJelly ? '🪼' : fishes[Math.floor(Math.random()*fishes.length)];
-
-    const size = 34 + Math.random()*34;
-    el.style.fontSize = size + 'px';
-    el.style.top = (Math.random() * (sea.clientHeight - 80)) + 'px';
-
-    const fromRight = Math.random() < 0.5;
-    let x = fromRight ? sea.clientWidth : -70;
-    const speed = (1.2 + Math.random()*2.2) * lvl.speed;
-    el.style.transform = fromRight ? 'scaleX(1)' : 'scaleX(-1)';
-    el.style.left = x + 'px';
+  const fishes=['🐠','🐟','🐡','🦐','🦀'];
+  function spawn(){
+    const lvl=levels[diffSel.value],el=document.createElement('div');
+    el.className='fish';
+    const isJelly=Math.random()<lvl.jelly;
+    el.textContent=isJelly?'🪼':fishes[Math.floor(Math.random()*fishes.length)];
+    const size=34+Math.random()*34;
+    el.style.fontSize=size+'px';
+    el.style.top=(Math.random()*(sea.clientHeight-80))+'px';
+    const fromRight=Math.random()<0.5;
+    let x=fromRight?sea.clientWidth:-70;
+    const speed=(1.2+Math.random()*2.2)*lvl.speed;
+    el.style.transform=fromRight?'scaleX(1)':'scaleX(-1)';
+    el.style.left=x+'px';
     sea.appendChild(el);
-
-    el.addEventListener('pointerdown', () => {
-      if (!playing) return;
-      if (isJelly) {
-        score = Math.max(0, score - 5);
-        msg.textContent = 'آخ! قنديل بحر، خسرت 5 نقط 🪼';
-        sndJelly();
-        buzz([80, 40, 80]);
-      } else {
-        const pts = size < 45 ? 3 : (size < 58 ? 2 : 1);
-        score += pts;
-        msg.textContent = 'صيدتها! +' + pts + ' 🎣';
-        sndCatch();
-        buzz(30);
+    el.addEventListener('pointerdown',()=>{
+      if(!playing)return;
+      if(isJelly){
+        score=Math.max(0,score-5);
+        msg.textContent='آخ! قنديل بحر، خسرت 5 نقط 🪼';
+        sndJelly();buzz([80,40,80]);
+      }else{
+        const pts=size<45?3:(size<58?2:1);
+        score+=pts;
+        msg.textContent='صيدتها! +'+pts+' 🎣';
+        sndCatch();buzz(30);
       }
-      scoreEl.textContent = score;
+      scoreEl.textContent=score;
       el.remove();
     });
-
-    function move() {
-      if (!el.isConnected) return;
-      x += fromRight ? -speed : speed;
-      el.style.left = x + 'px';
-      if (x < -80 || x > sea.clientWidth + 80) { el.remove(); return; }
+    function move(){
+      if(!el.isConnected)return;
+      x+=fromRight?-speed:speed;
+      el.style.left=x+'px';
+      if(x<-80||x>sea.clientWidth+80){el.remove();return}
       requestAnimationFrame(move);
     }
     requestAnimationFrame(move);
   }
 
-  function endGame() {
-    playing = false;
-    clearInterval(spawnTimer);
-    clearInterval(clockTimer);
-    sea.innerHTML = '';
-    if (score > best) {
-      best = score;
-      localStorage.setItem('fishingBest', best);
-      bestEl.textContent = best;
-      msg.textContent = 'رقم قياسي جديد! جبت ' + score + ' نقطة 🏆';
-      sndRecord();
-      buzz([60, 40, 60, 40, 120]);
-    } else {
-      msg.textContent = 'خلص الوقت! جبت ' + score + ' نقطة 🎣';
-      sndEnd();
-      buzz(150);
+  function endGame(){
+    playing=false;
+    clearInterval(spawnTimer);clearInterval(clockTimer);
+    sea.innerHTML='';
+    if(score>best){
+      best=score;store.set('fishingBest',best);bestEl.textContent=best;
+      msg.textContent='رقم قياسي جديد! جبت '+score+' نقطة 🏆';
+      sndRecord();buzz([60,40,60,40,120]);
+    }else{
+      msg.textContent='خلص الوقت! جبت '+score+' نقطة 🎣';
+      sndEnd();buzz(150);
     }
-    startBtn.textContent = 'العب تاني';
-    startBtn.style.display = 'inline-block';
-    settingsEl.style.display = 'flex';
+    startBtn.textContent='العب تاني';
+    startBtn.style.display='inline-block';
+    settingsEl.style.display='flex';
   }
 
-  startBtn.addEventListener('click', () => {
-    score = 0;
-    timeLeft = Number(timeSel.value);
-    playing = true;
-    scoreEl.textContent = 0;
-    timeEl.textContent = timeLeft;
-    sea.innerHTML = '';
-    msg.textContent = 'يلا اصطاد! 🎣';
-    startBtn.style.display = 'none';
-    settingsEl.style.display = 'none';
+  startBtn.addEventListener('click',()=>{
+    score=0;timeLeft=Number(timeSel.value);playing=true;
+    scoreEl.textContent=0;timeEl.textContent=timeLeft;
+    sea.innerHTML='';msg.textContent='يلا اصطاد! 🎣';
+    startBtn.style.display='none';settingsEl.style.display='none';
     spawn();
-    spawnTimer = setInterval(spawn, levels[diffSel.value].spawn);
-    clockTimer = setInterval(() => {
-      timeLeft--;
-      timeEl.textContent = timeLeft;
-      if (timeLeft <= 5 && timeLeft > 0) sndTick();
-      if (timeLeft <= 0) endGame();
-    }, 1000);
+    spawnTimer=setInterval(spawn,levels[diffSel.value].spawn);
+    clockTimer=setInterval(()=>{
+      timeLeft--;timeEl.textContent=timeLeft;
+      if(timeLeft<=5&&timeLeft>0)sndTick();
+      if(timeLeft<=0)endGame();
+    },1000);
   });
-</script>
-<script>
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./service-worker.js');
-  }
 </script>
 </body>
 </html>
