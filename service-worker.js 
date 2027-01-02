@@ -1,4 +1,4 @@
-const CACHE = 'fishing-game-v2';
+const CACHE = 'fishing-game-v3';
 const FILES = [
   './',
   './index.html',
@@ -8,7 +8,9 @@ const FILES = [
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
-    caches.open(CACHE).then((c) => c.addAll(FILES))
+    caches.open(CACHE).then((c) =>
+      Promise.allSettled(FILES.map((f) => c.add(f)))
+    )
   );
   self.skipWaiting();
 });
@@ -24,23 +26,17 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
 
-  // فتح اللعبة: جرّب النت الأول عشان التحديثات، ولو مفيش نت هات من الكاش
   if (e.request.mode === 'navigate') {
     e.respondWith(
-      fetch(e.request)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put('./index.html', copy));
-          return res;
-        })
-        .catch(() => caches.match('./index.html'))
+      caches.match('./index.html', { ignoreSearch: true })
+        .then((cached) => cached || caches.match('./', { ignoreSearch: true }))
+        .then((cached) => cached || fetch(e.request))
     );
     return;
   }
 
-  // باقي الملفات: من الكاش، ولو مش موجودة هاتها من النت وخزنها
   e.respondWith(
-    caches.match(e.request).then((cached) => {
+    caches.match(e.request, { ignoreSearch: true }).then((cached) => {
       if (cached) return cached;
       return fetch(e.request).then((res) => {
         const copy = res.clone();
